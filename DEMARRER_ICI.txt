@@ -1,0 +1,13 @@
+ZIDLY 1.1 — Démarrage Windows
+
+1. Extraire le ZIP dans un dossier.
+2. Installer Python 3.13.
+3. Double-cliquer sur installer_et_demarrer_windows.bat.
+4. Ouvrir http://127.0.0.1:8000 si le navigateur ne s'ouvre pas.
+
+Compte commerce : snack@demo.zidly.local
+Mot de passe fictif : DemoZidly2026!
+
+DEMO_COMMERCIALE.md contient le déroulé à présenter.
+README.md contient les comptes et commandes.
+CONFIGURATION_NEON.md contient les étapes du déploiement cloud.

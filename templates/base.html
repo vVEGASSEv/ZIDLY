@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="ZIDLY aide les commerces à gérer leurs cartes de fidélité QR, leurs points et leurs récompenses.">
+  <meta name="theme-color" content="#111714">
+  <title>{% block title %}ZIDLY{% endblock %} | ZIDLY</title>
+  <link rel="icon" type="image/svg+xml" href="/static/zidly-icon.svg">
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body class="{{ 'has-app-shell' if user else 'is-public' }}">
+<a class="skip-link" href="#main-content">Aller au contenu</a>
+{% macro icon(name, size=19) %}<svg class="ui-icon" width="{{ size }}" height="{{ size }}" aria-hidden="true"><use href="/static/icons.svg#i-{{ name }}"></use></svg>{% endmacro %}
+{% if user %}
+<div class="app-shell">
+  <aside class="app-sidebar" id="app-sidebar" aria-label="Navigation principale">
+    <a class="sidebar-brand" href="{{ '/admin' if user.role=='admin' else ('/business' if user.role=='merchant' else '/wallet') }}" aria-label="ZIDLY, accueil">
+      <img src="/static/zidly-icon.svg" alt="" width="36" height="36">
+      <span class="wordmark">ZIDLY<span class="logo-period">.</span></span>
+
+    </a>
+    <div class="sidebar-section-label">ESPACE DE TRAVAIL</div>
+    <nav class="sidebar-nav" aria-label="Menu principal">
+    {% if user.role=='admin' %}
+      <a href="/admin" class="side-link {{ 'selected' if path=='/admin' else '' }}">{{ icon('grid') }}<span>Vue générale</span></a>
+      <a href="/admin#businesses" class="side-link">{{ icon('store') }}<span>Établissements</span></a>
+      <a href="/admin/subscriptions" class="side-link">{{ icon('grid') }}<span>Abonnements</span></a><a href="/admin#new-business" class="side-link">{{ icon('plus-square') }}<span>Ajouter un commerce</span></a>
+    {% elif user.role=='merchant' %}
+      {% if business %}
+        {% if business.member_role=='owner' %}
+        <a href="/business/{{ business.id }}" class="side-link {{ 'selected' if path==('/business/' ~ business.id) else '' }}">{{ icon('grid') }}<span>Vue générale</span></a>
+        {% endif %}
+        <a href="/business/{{ business.id }}/cashier" class="side-link {{ 'selected' if '/cashier' in path else '' }}">{{ icon('scan') }}<span>Mode caisse</span></a>
+        {% if business.member_role=='owner' %}
+        <a href="/business/{{ business.id }}/join-qr" class="side-link {{ 'selected' if '/join-qr' in path else '' }}">{{ icon('scan') }}<span>QR d’inscription</span></a>
+        <a href="/business/{{ business.id }}/customers" class="side-link {{ 'selected' if '/customers' in path else '' }}">{{ icon('users') }}<span>Clients</span></a>
+        <a href="/business/{{ business.id }}/rewards" class="side-link {{ 'selected' if '/rewards' in path else '' }}">{{ icon('gift') }}<span>Récompenses</span></a>
+        <div class="sidebar-section-label second-label">GESTION</div><a class="side-link" href="/business/{{ business.id }}/transactions">{{ icon('grid') }}<span>Transactions</span></a>
+        <a href="/business/{{ business.id }}/settings" class="side-link {{ 'selected' if '/settings' in path else '' }}">{{ icon('settings') }}<span>Paramètres</span></a>
+        {% endif %}
+      {% else %}
+        <a href="/business" class="side-link selected">{{ icon('store') }}<span>Mes établissements</span></a>
+      {% endif %}
+    {% else %}
+      <a href="/wallet" class="side-link {{ 'selected' if path=='/wallet' else '' }}">{{ icon('wallet') }}<span>Mes cartes</span></a>
+      <a href="/wallet/claim" class="side-link {{ 'selected' if '/wallet/claim' in path else '' }}">{{ icon('plus-square') }}<span>Ajouter une carte</span></a>
+    {% endif %}
+    <a class="side-link" href="/account/password">{{ icon('settings') }}<span>Sécurité du compte</span></a></nav>
+    <div class="sidebar-bottom">
+      {% if not production %}<div class="sidebar-pilot"><span class="pilot-dot"></span><span><strong>Démonstration locale</strong></span></div>{% endif %}
+      <div class="sidebar-user"><div class="sidebar-avatar">{{ user.name[:1]|upper }}</div><div class="sidebar-user-copy"><strong>{{ user.name }}</strong><small>{{ 'Administrateur' if user.role=='admin' else ('Commerçant' if user.role=='merchant' else 'Consommateur') }}</small></div></div>
+      <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="logout-link" type="submit">{{ icon('logout',17) }} Se déconnecter</button></form>
+    </div>
+  </aside>
+  <div class="sidebar-screen" id="sidebar-screen"></div>
+  <div class="app-workspace">
+    <header class="workspace-topbar">
+      <div class="workspace-topbar-left"><button type="button" class="mobile-menu-toggle" id="mobile-menu-toggle" aria-label="Ouvrir le menu" aria-expanded="false">{{ icon('menu',21) }}</button><div class="topbar-location"><span class="topbar-overline">ZIDLY / {{ 'ADMINISTRATION' if user.role=='admin' else ('COMMERÇANTS' if user.role=='merchant' else 'FIDÉLITÉ') }}</span><strong>{{ business.name if business else ('Vue d’ensemble' if user.role=='admin' else ('Mes établissements' if user.role=='merchant' else 'Mes cartes de fidélité')) }}</strong></div></div>
+      <div class="workspace-actions"><span class="workspace-status"><span class="status-dot"></span> {{ 'Service en ligne' if production else 'Version locale' }}</span><div class="topbar-avatar" title="{{ user.name }}">{{ user.name[:1]|upper }}</div></div>
+    </header>
+{% else %}
+<header class="public-topbar"><a href="/" class="public-brand"><img src="/static/zidly-icon.svg" alt="" width="35" height="35"><span>ZIDLY<span class="logo-period">.</span></span></a><nav><a href="/login" class="public-nav-link">Connexion</a><a href="/register" class="btn btn-primary btn-sm">Créer mon compte</a></nav></header>
+{% endif %}
+<main class="{{ 'workspace-content' if user else 'public-page' }}" id="main-content">
+  {% if flash %}<div class="alert {{ 'alert-danger' if flash.level=='error' else 'alert-success' }}" role="alert">{{ icon('info',18) }} <span>{{ flash.text }}</span></div>{% endif %}
+  {% block content %}{% endblock %}
+</main>
+{% if user %}<footer class="workspace-footer"><span>© ZIDLY</span><span>{{ 'Plateforme de fidélité' if production else 'Démonstration locale' }}</span></footer></div></div>
+{% else %}<footer class="public-footer">© ZIDLY · {{ 'Plateforme de fidélité' if production else 'Démonstration locale' }}{% if contact_email %} · <a href="mailto:{{ contact_email }}">Nous contacter</a>{% endif %}{% if privacy_url %} ? <a href="{{ privacy_url }}">Confidentialit?</a>{% endif %}</footer>{% endif %}
+<script src="/static/app.js" defer></script>
+</body>
+</html>

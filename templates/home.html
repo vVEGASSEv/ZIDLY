@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% block title %}Programme de fidélité pour les commerces{% endblock %}
+{% block content %}
+<section class="hero">
+  <div>
+    <span class="eyebrow">Fidélité digitale pour les commerces</span>
+    <h1>Donnez à vos clients une raison de <em>revenir.</em></h1>
+    <p>Lancez votre programme de fidélité en boutique. Vos clients scannent un QR code, cumulent des points à chaque achat et les échangent contre vos récompenses.</p>
+    <div class="action-row">
+      {% if contact_email %}
+      <a class="btn btn-primary btn-lg" href="mailto:{{ contact_email }}?subject=D%C3%A9monstration%20ZIDLY">Demander une démo</a>
+      {% else %}
+      <a class="btn btn-primary btn-lg" href="#fonctionnement">Découvrir ZIDLY</a>
+      {% endif %}
+      <a class="btn btn-light btn-lg" href="/login">Accéder à mon espace</a>
+    </div>
+    <div class="micro"><span>Sans changer de caisse</span><span>Carte accessible sur téléphone</span></div>
+  </div>
+  <div class="hero-card" aria-label="Exemple de carte de fidélité du Café Atlas avec 28 points">
+    <div class="eyebrow">Carte de fidélité</div>
+    <div class="hero-card-head"><div class="brand-white">ZIDLY<span class="hero-brand-dot">.</span></div></div>
+    <div class="demo-circle">28 <small>POINTS</small></div>
+    <div class="hero-card-foot"><strong>CAFÉ ATLAS</strong><span class="qr-placeholder" aria-hidden="true">▦</span></div>
+  </div>
+</section>
+<section class="home-how" id="fonctionnement" aria-labelledby="home-how-title">
+  <h2 id="home-how-title">De l’inscription à la récompense</h2>
+  <div class="feature-grid">
+    <article class="feature"><h3>Les clients scannent votre QR</h3><p>Affichez le QR code à la caisse. Les clients créent leur carte depuis le navigateur de leur téléphone.</p></article>
+    <article class="feature"><h3>Votre équipe crédite les points</h3><p>Retrouvez la carte client et enregistrez le montant avec la référence du ticket.</p></article>
+    <article class="feature"><h3>Vous choisissez les récompenses</h3><p>Fixez le barème et les avantages. Suivez les achats fidélisés et exportez vos données.</p></article>
+  </div>
+</section>
+{% endblock %}

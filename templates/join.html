@@ -1,0 +1,27 @@
+{% extends 'base.html' %}{% block title %}Rejoindre {{ business.name }}{% endblock %}{% block content %}
+<section class="onboard-wrap"><div class="onboard-panel onboarding-v04">
+  <div class="join-brand-top"><span class="eyebrow">ZIDLY · FIDÉLITÉ DIGITALE</span><div class="join-brand-symbol">Z.</div></div>
+  <div class="join-store-title"><div class="join-store-avatar">{{ business.name[:1]|upper }}</div><div><span class="eyebrow">VOTRE CARTE DE FIDÉLITÉ</span><h1>{{ business.name }}</h1></div></div>
+  <p class="muted">À chaque visite, gagnez des points et débloquez des récompenses. Votre carte est gratuite et immédiatement utilisable en caisse.</p>
+  <div class="join-steps"><span><b>01</b> Créez la carte</span><span><b>02</b> Montrez le QR</span><span><b>03</b> Gagnez des points</span></div>
+  {% if member_id %}
+    <div class="success-panel"><strong>Votre carte est déjà prête.</strong><p>Inutile de créer une nouvelle carte pour ce commerce.</p></div>
+    <a class="btn btn-primary btn-full btn-lg" href="/wallet/card/{{ member_id }}">Afficher ma carte de fidélité →</a>
+  {% elif user and user.role=='customer' %}
+    <h2>Rejoindre ce programme</h2><p class="muted small">Votre carte sera associée à votre compte ZIDLY existant.</p>
+    <form method="post" action="/join/{{ business.slug }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn btn-primary btn-full btn-lg" type="submit">Créer ma carte {{ business.name }} →</button></form>
+  {% elif user %}
+    <div class="note">Ce compte est professionnel. Déconnectez-vous pour créer une carte consommateur.</div>
+  {% else %}
+    <div class="join-express-block"><div class="join-express-head"><span class="tag-green">RECOMMANDÉ · EXPRESS</span><h2>Ma carte en quelques secondes</h2><p>Pas d'application, pas d'e-mail ni de mot de passe.</p></div>
+      <form method="post" action="/join/{{ business.slug }}/express"><input type="hidden" name="csrf" value="{{ csrf }}"><label>Votre prénom<input name="name" autocomplete="given-name" required minlength="2" maxlength="80" placeholder="Ex. Sara"></label><button class="btn btn-primary btn-full btn-lg" type="submit">Créer ma carte gratuite →</button></form>
+    </div>
+    <details class="join-account-details"><summary>Je préfère créer un compte ZIDLY permanent</summary>
+      <p class="small muted" style="margin:10px 0 14px">Un compte permet de retrouver toutes vos cartes sur plusieurs appareils.</p>
+      <form method="post" action="/join/{{ business.slug }}"><input type="hidden" name="csrf" value="{{ csrf }}"><label>Nom complet<input name="name" autocomplete="name" required minlength="2" maxlength="80" placeholder="Ex. Sara Benali"></label><label>E-mail<input name="email" type="email" autocomplete="email" required placeholder="sara@example.com"></label><label>Mot de passe<input name="password" type="password" autocomplete="new-password" minlength="10" required placeholder="10 caractères minimum"></label><button class="btn btn-secondary btn-full" type="submit">Créer mon compte et ma carte →</button></form>
+    </details>
+    <p class="small muted join-signin">Déjà membre ZIDLY ? <a href="/login?next=/join/{{ business.slug }}">Se connecter</a></p>
+  {% endif %}
+  {% if not production %}<p class="small muted join-footer-note">Démonstration locale. Utilisez des données fictives.</p>{% endif %}
+</div></section>
+{% endblock %}

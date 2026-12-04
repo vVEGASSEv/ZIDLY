@@ -1,0 +1,10 @@
+*
+!requirements.txt
+!constraints.txt
+!app.py
+!final_modules.py
+!postgres_db.py
+!templates/
+!templates/**
+!static/
+!static/**

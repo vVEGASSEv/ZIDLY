@@ -1,0 +1,18 @@
+{% extends 'base.html' %}{% block title %}Ma carte {{ card.business_name }}{% endblock %}{% block content %}
+<section class="pass-page"><div class="pass-page-heading"><span class="eyebrow">ZIDLY · CARTE ACTIVE</span><h1>Votre carte est prête <span class="pass-check">✓</span></h1><p>Présentez ce QR personnel à la caisse de <b>{{ card.business_name }}</b> pour cumuler des points.</p></div>
+<div class="pass-grid"><article class="personal-pass"><div class="personal-pass-header" style="background:{{ card.brand_color }}">{% if card.has_logo %}<img src="/brand/{{ card.business_id }}.png" width="48" height="48" alt="Logo du commerce">{% endif %}<div><span>CARTE DE FIDÉLITÉ</span><h2>{{ card.business_name }}</h2></div><strong>ZIDLY<span>.</span></strong></div>
+  <div class="personal-pass-body"><div class="pass-balance"><strong>{{ card.points }}</strong><span>points disponibles</span></div>
+    <div class="pass-code"><img src="/wallet/card/{{ card.id }}.png" alt="Votre QR de fidélité personnel pour {{ card.business_name }}" width="260" height="260"><p>Présentez ce QR au caissier</p><small>{{ card.card_code }}</small></div>
+    <div class="pass-member"><span>TITULAIRE</span><strong>{{ card.name }}</strong></div>
+  </div>
+</article>
+<div class="pass-actions-panel"><div class="card"><div class="eyebrow">PROCHAINE ÉTAPE</div><h2>Faites scanner votre carte</h2><p class="muted">Le caissier scanne ce QR et retrouve immédiatement votre fiche, puis crédite les points après avoir validé le paiement.</p><a class="btn btn-primary btn-full" href="/wallet/card/{{ card.id }}.png" download="ZIDLY_Carte_{{ card.id }}.png">Enregistrer mon QR (PNG)</a><p class="small muted" style="margin-top:12px">Gardez l'image dans votre téléphone : le QR pourra être présenté sans connexion Internet. Vos points restent enregistrés sur ZIDLY.</p></div>
+  {% if claim %}<div class="card claim-panel"><span class="eyebrow">IMPORTANT · À CONSERVER</span><h2>Code de récupération</h2><p class="small muted">Copiez ce code pour rattacher cette carte à un compte ZIDLY plus tard. Il ne sera affiché qu'une fois.</p><code class="recovery-code">{{ claim }}</code><button class="btn btn-outline btn-full" type="button" id="copy-recovery" data-value="{{ claim }}">Copier le code de récupération</button></div>{% endif %}
+  <div class="card"><h2>Ajouter à Wallet</h2>
+    <div class="pass-wallet-btns">{% if wallet_services.apple %}<a class="btn btn-outline btn-full" href="/wallet/apple/{{ card.id }}.pkpass"> Ajouter à Apple Wallet</a>{% else %}<span class="btn btn-outline btn-full pass-disabled"> Apple Wallet · bientôt</span>{% endif %}
+    {% if wallet_services.google %}<a class="btn btn-outline btn-full" href="/wallet/google/{{ card.id }}">Ajouter à Google Wallet</a>{% else %}<span class="btn btn-outline btn-full pass-disabled">Google Wallet · bientôt</span>{% endif %}</div>
+    <p class="small muted" style="margin-top:13px">L'ajout au Wallet est disponible dès que ZIDLY active ses identifiants d'émetteur Apple et Google. Sans cela, la carte web et son QR restent utilisables. Les points affichés dans Wallet ne se synchronisent pas encore automatiquement.</p>
+  </div>
+  <div class="pass-lower-links">{% if user and user.role=='customer' %}<a href="/wallet">← Voir toutes mes cartes</a>{% else %}<a href="/register">Créer un compte ZIDLY</a><span> · </span><a href="/login">Se connecter</a>{% endif %}</div>
+</div></div></section>
+{% endblock %}

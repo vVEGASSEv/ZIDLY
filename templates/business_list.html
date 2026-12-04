@@ -1,0 +1,2 @@
+{% extends 'base.html' %}{% block title %}Mes établissements{% endblock %}{% block content %}
+<div class="section-heading"><div><span class="eyebrow">MES ACCÈS</span><h1>Choisir un établissement</h1></div></div><div class="feature-grid">{% for c in companies %}<article class="card"><h2>{{ c.name }}</h2><p>Votre rôle : {{ c.member_role }}</p><a href="/business/{{ c.id }}{{ '/cashier' if c.member_role=='cashier' else '' }}" class="btn btn-primary">Accéder →</a></article>{% else %}<p>Vous n'avez accès à aucun établissement actif.</p>{% endfor %}</div>{% endblock %}

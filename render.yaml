@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: zidly
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /ready
+    envVars:
+      - key: ZIDLY_ENV
+        value: "production"
+      - key: ZIDLY_HTTPS
+        value: "1"
+      - key: ZIDLY_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
