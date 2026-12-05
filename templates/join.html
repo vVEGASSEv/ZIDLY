@@ -1,7 +1,7 @@
 {% extends 'base.html' %}{% block title %}Rejoindre {{ business.name }}{% endblock %}{% block content %}
 <section class="onboard-wrap"><div class="onboard-panel onboarding-v04">
   <div class="join-brand-top"><span class="eyebrow">ZIDLY · FIDÉLITÉ DIGITALE</span><div class="join-brand-symbol">Z.</div></div>
-  <div class="join-store-title"><div class="join-store-avatar">{{ business.name[:1]|upper }}</div><div><span class="eyebrow">VOTRE CARTE DE FIDÉLITÉ</span><h1>{{ business.name }}</h1></div></div>
+  <div class="join-store-title">{% if business.logo_png %}<img src="/brand/{{ business.id }}.png" width="72" height="72" style="object-fit:contain;border-radius:10px" alt="">{% else %}<div class="join-store-avatar">{{ business.name[:1]|upper }}</div>{% endif %}<div><span class="eyebrow">VOTRE CARTE DE FIDÉLITÉ</span><h1>{{ business.name }}</h1></div></div>
   <p class="muted">À chaque visite, gagnez des points et débloquez des récompenses. Votre carte est gratuite et immédiatement utilisable en caisse.</p>
   <div class="join-steps"><span><b>01</b> Créez la carte</span><span><b>02</b> Montrez le QR</span><span><b>03</b> Gagnez des points</span></div>
   {% if member_id %}

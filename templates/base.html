@@ -56,7 +56,7 @@
   <div class="sidebar-screen" id="sidebar-screen"></div>
   <div class="app-workspace">
     <header class="workspace-topbar">
-      <div class="workspace-topbar-left"><button type="button" class="mobile-menu-toggle" id="mobile-menu-toggle" aria-label="Ouvrir le menu" aria-expanded="false">{{ icon('menu',21) }}</button><div class="topbar-location"><span class="topbar-overline">ZIDLY / {{ 'ADMINISTRATION' if user.role=='admin' else ('COMMERÇANTS' if user.role=='merchant' else 'FIDÉLITÉ') }}</span><strong>{{ business.name if business else ('Vue d’ensemble' if user.role=='admin' else ('Mes établissements' if user.role=='merchant' else 'Mes cartes de fidélité')) }}</strong></div></div>
+      <div class="workspace-topbar-left"><button type="button" class="mobile-menu-toggle" id="mobile-menu-toggle" aria-label="Ouvrir le menu" aria-expanded="false">{{ icon('menu',21) }}</button>{% if business and business.logo_png and user.role == 'merchant' %}<img src="/brand/{{ business.id }}.png" alt="" width="54" height="54" style="object-fit:contain">{% endif %}<div class="topbar-location"><span class="topbar-overline">ZIDLY / {{ 'ADMINISTRATION' if user.role=='admin' else ('COMMERÇANTS' if user.role=='merchant' else 'FIDÉLITÉ') }}</span><strong>{{ business.name if business else ('Vue d’ensemble' if user.role=='admin' else ('Mes établissements' if user.role=='merchant' else 'Mes cartes de fidélité')) }}</strong></div></div>
       <div class="workspace-actions"><span class="workspace-status"><span class="status-dot"></span> {{ 'Service en ligne' if production else 'Version locale' }}</span><div class="topbar-avatar" title="{{ user.name }}">{{ user.name[:1]|upper }}</div></div>
     </header>
 {% else %}

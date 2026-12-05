@@ -745,7 +745,7 @@ def add_cashier(req:Request,bid:int):
 def wallet(req:Request):
     u=require(req,'customer')
     with connection() as c:
-        rows=[dict(row) for row in c.execute('''SELECT c.*,b.name business_name,b.points_per_10mad FROM customers c
+        rows=[dict(row) for row in c.execute('''SELECT c.*,b.name business_name,b.points_per_10mad,b.logo_png IS NOT NULL AS has_logo FROM customers c
             JOIN businesses b ON b.id=c.business_id WHERE c.linked_user_id=? AND b.active=1 ORDER BY b.name''',(u['id'],))]
         rewards_by_business = {row['business_id']: [] for row in rows}
         rewards = c.execute('''SELECT r.business_id, r.name, r.cost FROM rewards r
