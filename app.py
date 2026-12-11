@@ -142,6 +142,13 @@ CREATE TABLE IF NOT EXISTS rewards (
  name TEXT NOT NULL, cost INTEGER NOT NULL CHECK(cost > 0),
  active INTEGER NOT NULL DEFAULT 1
 );
+CREATE TABLE IF NOT EXISTS dishes (
+ id INTEGER PRIMARY KEY AUTOINCREMENT,
+ business_id INTEGER NOT NULL REFERENCES businesses(id),
+ name TEXT NOT NULL,
+ points INTEGER NOT NULL CHECK(points BETWEEN 0 AND 1000),
+ UNIQUE(business_id, name)
+);
 CREATE TABLE IF NOT EXISTS ledger (
  id INTEGER PRIMARY KEY AUTOINCREMENT,
  business_id INTEGER NOT NULL REFERENCES businesses(id),
@@ -306,7 +313,8 @@ async def check_form(req, call_next):
         if body and content_type != 'application/x-www-form-urlencoded':
             return HTMLResponse('Format de formulaire indisponible.', status_code=415)
         try:
-            fields = parse_qs(body.decode('utf-8'), keep_blank_values=True, max_num_fields=64)
+            max_fields = 2048 if re.fullmatch(r'/business/\d+/earn', req.url.path) else 64
+            fields = parse_qs(body.decode('utf-8'), keep_blank_values=True, max_num_fields=max_fields)
         except ValueError:
             return HTMLResponse('Formulaire invalide.', status_code=400)
         token = req.session.get('csrf', '')
@@ -567,7 +575,8 @@ def cashier(req:Request,bid:int, q:str=''):
         else:
             found=[dict(row) for row in c.execute('SELECT * FROM customers WHERE business_id=? ORDER BY id DESC LIMIT 8',(bid,))]
         rewards=[dict(row) for row in c.execute('SELECT * FROM rewards WHERE business_id=? AND active=1 ORDER BY cost',(bid,))]
-    return render(req,'cashier.html',business=b,found=found,rewards=rewards,search=q,scanned=(len(found)==1 and q.upper()==found[0]['card_code']))
+        dishes = list(c.execute('SELECT id,name,points FROM dishes WHERE business_id=? ORDER BY name', (bid,))) if len(found) == 1 else []
+    return render(req,'cashier.html',business=b,found=found,rewards=rewards,dishes=dishes,search=q,scanned=(len(found)==1 and q.upper()==found[0]['card_code']))
 
 @app.post('/business/{bid}/customers/new')
 def add_customer(req:Request,bid:int):
@@ -594,25 +603,52 @@ def add_customer(req:Request,bid:int):
 def earn_points(req:Request,bid:int):
     u,b=business_access(req,bid)
     f=req.state.form
+    cashier_url = f'/business/{bid}/cashier'
+    by_dish = f.get('credit_mode') == 'dishes'
     try:
-        cid=int(f.get('customer_id',0))
-        amount=Decimal(str(f.get('amount','0')).replace(',','.'))
-        if not amount.is_finite() or amount<=0 or amount>Decimal('100000'): raise ValueError
-        centimes=int((amount*100).quantize(Decimal('1')))
-    except (ValueError,InvalidOperation):
-        flash(req,'Montant invalide.','error'); return redirect(f'/business/{bid}/cashier')
-    receipt=str(f.get('receipt_ref','')).strip()[:60] or None
+        cid = int(f.get('customer_id', 0))
+        centimes = None
+        if not by_dish or f.get('amount'):
+            amount = Decimal(str(f.get('amount', '')).replace(',', '.'))
+            if not amount.is_finite() or not Decimal('0.01') <= amount <= Decimal('100000'):
+                raise ValueError
+            centimes = int((amount * 100).quantize(Decimal('1')))
+    except (ValueError, InvalidOperation):
+        flash(req, 'Client ou montant invalide.', 'error')
+        return redirect(cashier_url)
+    cashier_url += f'?q={cid}'
+    receipt = f.get('receipt_ref', '').strip()[:60]
     if not receipt:
-        flash(req,'Référence de ticket obligatoire.','error'); return redirect(f'/business/{bid}/cashier')
-    earned=(centimes*b['points_per_10mad'])//1000
-    if earned<1:
-        flash(req,'Aucun point à attribuer pour ce montant.','error'); return redirect(f'/business/{bid}/cashier')
+        flash(req, 'Référence de ticket obligatoire.', 'error')
+        return redirect(cashier_url)
     with connection() as c:
         try:
             c.execute('BEGIN IMMEDIATE')
             row=c.execute('SELECT id FROM customers WHERE business_id=? AND id=?',(bid,cid)).fetchone()
             if not row:
                 c.execute('ROLLBACK');raise HTTPException(404,'Client introuvable dans ce commerce.')
+            if by_dish:
+                rates = {str(dish['id']): dish['points'] for dish in c.execute(
+                    'SELECT id,points FROM dishes WHERE business_id=?', (bid,))}
+                earned = 0
+                try:
+                    for key, value in f.items():
+                        if not key.startswith('dish_') or not value:
+                            continue
+                        quantity = int(value)
+                        if not 0 <= quantity <= 999:
+                            raise ValueError
+                        earned += quantity * rates[key[5:]]
+                except (KeyError, ValueError):
+                    c.execute('ROLLBACK')
+                    flash(req, 'Plat ou quantité invalide. Vérifiez la commande.', 'error')
+                    return redirect(cashier_url)
+            else:
+                earned = (centimes * b['points_per_10mad']) // 1000
+            if not 1 <= earned <= 100000:
+                c.execute('ROLLBACK')
+                flash(req, 'La commande doit rapporter entre 1 et 100 000 points.', 'error')
+                return redirect(cashier_url)
             c.execute('UPDATE customers SET points=points+?, lifetime_points=lifetime_points+? WHERE id=?',(earned,earned,cid))
             c.execute('''INSERT INTO ledger(business_id,customer_id,actor_user_id,kind,points_delta,amount_centimes,receipt_ref,created_at)
                VALUES (?,?,?,?,?,?,?,?)''',(bid,cid,u['id'],'earn',earned,centimes,receipt,now()))
@@ -700,7 +736,40 @@ def settings(req:Request,bid:int):
     u,b=business_access(req,bid,owner=True)
     with connection() as c:
         members=[dict(x) for x in c.execute('''SELECT u.id,u.name,u.email,bm.role,bm.enabled FROM business_members bm JOIN users u ON u.id=bm.user_id WHERE bm.business_id=?''',(bid,))]
-    return render(req,'settings.html',business=b,members=members)
+        dishes = list(c.execute('SELECT id,name,points FROM dishes WHERE business_id=? ORDER BY name', (bid,)))
+    return render(req,'settings.html',business=b,members=members,dishes=dishes)
+
+
+@app.post('/business/{bid}/dishes')
+def save_dish(req: Request, bid: int):
+    business_access(req, bid, owner=True)
+    f = req.state.form
+    settings_url = f'/business/{bid}/settings#dish-catalog'
+    name = f.get('name', '').strip()
+    try:
+        points = int(f.get('points', ''))
+        dish_id = int(f['dish_id']) if f.get('dish_id') else None
+        if not 1 <= len(name) <= 80 or not 0 <= points <= 1000:
+            raise ValueError
+        if dish_id is not None and not 1 <= dish_id <= 2147483647:
+            raise ValueError
+    except ValueError:
+        flash(req, 'Saisissez un nom de plat et un nombre entier de 0 à 1 000 points.', 'error')
+        return redirect(settings_url)
+    try:
+        with connection() as c:
+            if dish_id is None:
+                c.execute('INSERT INTO dishes(business_id,name,points) VALUES(?,?,?)', (bid, name, points))
+            else:
+                result = c.execute('UPDATE dishes SET name=?,points=? WHERE business_id=? AND id=?',
+                                   (name, points, bid, dish_id))
+                if not result.rowcount:
+                    raise HTTPException(404, 'Plat introuvable dans ce commerce.')
+    except INTEGRITY_ERRORS:
+        flash(req, 'Un plat porte déjà ce nom dans votre liste.', 'error')
+        return redirect(settings_url)
+    flash(req, 'Plat enregistré.')
+    return redirect(settings_url)
 
 @app.post('/business/{bid}/settings')
 def settings_save(req:Request,bid:int):

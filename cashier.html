@@ -1,0 +1,48 @@
+{% extends 'base.html' %}{% block title %}Caisse fidélité{% endblock %}{% block content %}{% include 'business_nav.html' %}
+<div class="section-heading compact"><div><h2>Mode caisse <span class="accent">●</span></h2><p>Scannez une carte ou recherchez un client. Barème : {{ business.points_per_10mad }} pt / 10 DH.</p></div></div>
+<section class="card cashier-quickscan" aria-label="Identifier une carte ZIDLY">
+  <div class="cashier-quickscan-top"><div class="quickscan-icon">▦</div><div><span class="eyebrow">SCAN CLIENT · ÉTAPE 01</span><h2>Scanner la carte du consommateur</h2><p class="muted">Le scan retrouve automatiquement le client dans ce restaurant. Aucune opération de points n'est faite avant validation.</p></div></div>
+  <form class="scan-search-form" action="/business/{{ business.id }}/scan" method="get" id="cashier-scan-form"><label class="sr-label" for="scan-raw-code">QR personnel ou identifiant</label><input id="scan-raw-code" name="code" autocomplete="off" placeholder="Scannez le QR avec une douchette ou saisissez ZDL-…" required><button class="btn btn-primary" type="submit">Identifier →</button><button type="button" class="btn btn-outline" id="start-qr-camera">Scanner avec la caméra</button></form>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:12px 0"><label>Caméra <select id="zidly-camera-choice"><option value="">Caméra automatique</option></select></label><label>Importer un QR en image <input id="zidly-qr-file" type="file" accept="image/*"></label></div>
+  <div class="camera-scanner" id="camera-scanner" hidden><div id="zidly-qr-reader" style="width:100%;max-width:620px;min-height:40px"></div><div class="camera-controls"><p id="scan-camera-status" role="status">Caméra inactive</p><button type="button" class="btn btn-outline btn-sm" id="stop-qr-camera">Fermer la caméra</button></div></div>
+  <p class="small muted">Un lecteur QR USB fonctionne également : placez le curseur dans le champ et scannez la carte. La caméra nécessite un navigateur compatible et une origine sécurisée (HTTPS ou localhost).</p>
+</section>
+<div class="two-col wide-left"><div class="stack"><section class="card"><div class="card-header"><h2>01 · Trouver le client</h2></div><form method="get" action="/business/{{ business.id }}/cashier" class="search-row"><input name="q" value="{{ search }}" placeholder="Nom, téléphone ou code de la carte" autocomplete="off"><button class="btn btn-primary">Rechercher</button></form><div class="client-results">{% for client in found %}<a class="client-item" href="/business/{{ business.id }}/cashier?q={{ client.card_code }}"><div class="avatar">{{ client.name[:1]|upper }}</div><div class="client-meta"><strong>{{ client.name }}</strong><span>{{ client.card_code }}{% if client.phone %} · {{ client.phone }}{% endif %}</span></div><div class="points"><strong>{{ client.points }}</strong><small>pts</small></div></a>{% else %}<p class="muted">Aucun client. Créez-en un à droite.</p>{% endfor %}</div></section>
+{% if found|length==1 %}{% set client=found[0] %}<section class="card highlight-card">{% if scanned %}<div class="recognised-banner"><span class="recognised-circle">✓</span><div><strong>Carte reconnue</strong><small>Le client est déjà enregistré dans le système ZIDLY.</small></div></div>{% endif %}<div class="card-header"><div><span class="eyebrow">CLIENT SÉLECTIONNÉ</span><h2>{{ client.name }}</h2><p class="muted">{{ client.card_code }}</p></div><div class="big-point">{{ client.points }}<small> pts</small></div></div><div class="split-forms"><div><h3>02 · Créditer des points</h3>
+{% if dishes %}
+<form method="post" action="/business/{{ business.id }}/earn" id="dish-credit-form">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="customer_id" value="{{ client.id }}">
+  <input type="hidden" name="credit_mode" value="dishes">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">Plat</th><th scope="col">Pts/u.</th><th scope="col">Qté</th></tr></thead>
+      <tbody>
+        {% for dish in dishes %}
+        <tr>
+          <th scope="row" style="white-space:normal;text-transform:none">{{ dish.name }}</th>
+          <td>{{ dish.points }}</td>
+          <td><input type="number" name="dish_{{ dish.id }}" aria-label="Quantité de {{ dish.name }}"
+                     min="0" max="999" step="1" placeholder="0" data-dish-points="{{ dish.points }}"></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p><strong>Total <output id="dish-credit-total" aria-live="polite">0 point</output></strong></p>
+  <label>Référence ticket (obligatoire)<input name="receipt_ref" maxlength="60" required></label>
+  <label>Montant payé (DH, facultatif)<input name="amount" type="number" min="0.01" max="100000" step="0.01"></label>
+  <button class="btn btn-primary btn-full">+ Créditer les plats</button>
+</form>
+<details class="spacer-sm"><summary>Créditer selon le montant payé</summary>
+{% else %}
+  {% if business.member_role == 'owner' %}
+  <p class="muted"><a href="/business/{{ business.id }}/settings#dish-catalog">Configurer les points par plat</a></p>
+  {% endif %}
+{% endif %}
+<form method="post" action="/business/{{ business.id }}/earn"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="customer_id" value="{{ client.id }}"><label>Montant payé (DH)<input name="amount" required type="number" min="0.01" max="100000" step="0.01" placeholder="Ex. 45.00"></label><label>Référence ticket (obligatoire)<input required name="receipt_ref" maxlength="60" placeholder="Ex. T-2026-0152"></label><button class="btn btn-primary btn-full">+ Créditer la commande</button></form>{% if dishes %}</details>{% endif %}</div><div><h3>03 · Utiliser des points</h3><form method="post" action="/business/{{ business.id }}/redeem"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="customer_id" value="{{ client.id }}"><label>Récompense<select name="reward_id" required>{% for r in rewards %}<option value="{{ r.id }}" {{ 'disabled' if r.cost>client.points else '' }}>{{ r.name }} · {{ r.cost }} pts</option>{% endfor %}</select></label><div class="spacer-sm"></div><button class="btn btn-secondary btn-full" {{ 'disabled' if not rewards else '' }}>− Échanger les points</button></form></div></div></section>{% elif search and found|length>1 %}<div class="note">Plusieurs résultats. Cliquez sur un client pour afficher ses opérations.</div>{% endif %}</div>
+<aside class="stack"><section class="card"><span class="eyebrow">NOUVELLE INSCRIPTION</span><h2>Ajouter un client</h2><p class="muted">Pas besoin de télécharger une application. La carte peut être liée plus tard à son compte ZIDLY.</p><form method="post" action="/business/{{ business.id }}/customers/new"><input type="hidden" name="csrf" value="{{ csrf }}"><label>Nom du client<input name="name" required placeholder="Nom du client"></label><label>Téléphone (facultatif)<input name="phone" type="tel" placeholder="06XXXXXXXX"></label><button class="btn btn-outline btn-full">Créer sa carte →</button></form></section><div class="info-box"><strong>💡 Exemple</strong><p>Une commande de 40 DH rapporte {{ 4*business.points_per_10mad }} points avec ce barème. Les points sont validés uniquement après l'achat.</p></div><div class="info-box"><strong>🔐 Important</strong><p>Le code de liaison au compte client est affiché une seule fois. Le caissier doit le remettre directement au client.</p></div></aside></div>
+<script src="/static/vendor/html5-qrcode.min.js" defer></script>
+<script src="/static/scanner.js?v=qrfix1" defer></script>
+{% if dishes %}<script src="/static/dish-credit.js" defer></script>{% endif %}
+{% endblock %}
