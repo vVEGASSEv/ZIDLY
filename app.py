@@ -546,7 +546,8 @@ def business_dashboard(req:Request,bid:int):
         stats.update(dict(c.execute("SELECT COUNT(DISTINCT customer_id) buyers, COALESCE(SUM(amount_centimes),0)/100.0 turnover, COALESCE(AVG(amount_centimes),0)/100.0 basket FROM ledger WHERE business_id=? AND kind='earn' AND id NOT IN (SELECT ledger_id FROM reversals)",(bid,)).fetchone()))
         stats['repeat']=c.execute("SELECT COUNT(*) FROM (SELECT customer_id FROM ledger WHERE business_id=? AND kind='earn' AND id NOT IN (SELECT ledger_id FROM reversals) GROUP BY customer_id HAVING COUNT(*)>=2) AS repeat_customers",(bid,)).fetchone()[0]
         stats['inactive']=c.execute("SELECT COUNT(*) FROM customers c WHERE c.business_id=? AND c.created_at < ? AND NOT EXISTS (SELECT 1 FROM ledger l WHERE l.customer_id=c.id AND l.kind='earn' AND l.created_at>=? AND l.id NOT IN (SELECT ledger_id FROM reversals))",(bid,(datetime.now(timezone.utc)-timedelta(days=30)).strftime('%Y-%m-%d'),(datetime.now(timezone.utc)-timedelta(days=30)).strftime('%Y-%m-%d'))).fetchone()[0]
-    return render(req,'business.html',business=b,stats=stats,recent=recent,daily=daily)
+        dishes = list(c.execute('SELECT name,points FROM dishes WHERE business_id=? ORDER BY name', (bid,)))
+    return render(req,'business.html',business=b,stats=stats,recent=recent,daily=daily,dishes=dishes)
 
 @app.get('/business/{bid}/scan')
 def scan_personal_card(req:Request,bid:int,code:str=''):

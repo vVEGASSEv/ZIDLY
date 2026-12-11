@@ -20,5 +20,27 @@
     <div class="program-summary"><span>BARÈME ACTUEL</span><strong>{{ business.points_per_10mad }} pt{{ 's' if business.points_per_10mad>1 else '' }} <small>pour 10 DH dépensés</small></strong></div>
   </section>
 </div>
+<section class="card table-card" style="margin-bottom:18px" aria-labelledby="overview-dish-points">
+  <div class="card-header">
+    <h2 id="overview-dish-points">Points par plat</h2>
+    {% if business.member_role == 'owner' %}
+    <a class="btn btn-outline btn-sm" href="/business/{{ business.id }}/settings#dish-catalog">Gérer les plats</a>
+    {% endif %}
+  </div>
+  {% if dishes %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">Plat</th><th scope="col">Points par unité</th></tr></thead>
+      <tbody>
+        {% for dish in dishes %}
+        <tr><td>{{ dish.name }}</td><td><strong>{{ dish.points }}</strong></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="muted">Aucun plat configuré.</p>
+  {% endif %}
+</section>
 <section class="card table-card"><div class="card-header"><div><span class="eyebrow">HISTORIQUE</span><h2>Dernières opérations</h2><p class="muted">Derniers mouvements de points enregistrés dans le commerce.</p></div><a class="btn btn-outline btn-sm" href="/business/{{ business.id }}/customers">Voir les clients <svg class="ui-icon" width="15" height="15"><use href="/static/icons.svg#i-arrow"></use></svg></a></div><div class="table-wrap"><table><thead><tr><th>Client</th><th>Type d'opération</th><th>Points</th><th>Date</th></tr></thead><tbody>{% for tx in recent %}<tr><td><div class="cell-person"><span class="table-avatar">{{ tx.customer_name[:1]|upper }}</span><strong>{{ tx.customer_name }}</strong></div></td><td><span class="transaction-type">{{ 'Annulée' if tx.reversed else ('Commande créditée' if tx.kind=='earn' else 'Récompense utilisée') }}</span></td><td><strong class="{{ 'positive' if tx.points_delta>0 else 'negative' }}">{{ '+' if tx.points_delta>0 else '' }}{{ tx.points_delta }} pts</strong></td><td class="muted small">{{ tx.created_at }}</td></tr>{% else %}<tr><td colspan="4" class="empty-row">Aucune opération pour le moment. Ouvrez le mode caisse pour enregistrer la première commande.</td></tr>{% endfor %}</tbody></table></div></section>
 {% endblock %}
